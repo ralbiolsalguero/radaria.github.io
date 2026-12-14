@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar de negocios sin IA</title>
+<meta name="claude:search" content="Buscador de negocios por ubicación con un radar animado. Escribes una ciudad o barrio y el radar señala negocios cercanos con poca o ninguna IA, con el dinero que se les podría generar, sus puntos débiles y qué servicios venderles. Herramienta de prospección comercial tipo lead finder en blanco, negro y verde menta.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f4f4f4);--mute:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--mint:#b8f5d0;--card:light-dark(#fff,#121212);--dk:#0a0a0a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.n{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 18px;font-weight:600}
+:focus-visible{outline:3px solid #1f9d5c;outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--dk);color:#f4f4f4}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);padding-block:28px 32px;align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(32px,5vw,52px);color:#fff}
+.hero p{color:#bdbdbd;max-width:52ch;margin:12px 0 20px}
+form.scan{display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>*{flex:1 1 140px}
+form.scan input,form.scan select{min-height:48px;border-radius:10px;border:1px solid #333;background:#161616;color:#fff;padding:0 14px}
+form.scan input#loc{flex:3 1 260px}
+.go{background:var(--mint);color:#0a0a0a;flex:0 0 auto}
+.go:disabled{opacity:.6;cursor:wait}
+.status{color:var(--mint);min-height:1.5em;font-size:14px;margin-top:6px}
+.radarbox{position:relative;aspect-ratio:1;width:min(100%,520px);justify-self:center}
+#radar{width:100%;height:100%;display:block}
+.dot{cursor:pointer}
+.dot:focus{outline:none}.dot:focus circle.b{stroke:#fff;stroke-width:3}
+#radar{overflow:visible}
+</style>
+<header class="top"><div class="wrap hero">
+ <div>
+  <h1>Encuentra negocios que todavía no usan IA</h1>
+  <p>Dime una zona y el radar te marca negocios con poca o ninguna IA, cuánto dinero les podemos generar, sus puntos débiles y qué venderles.</p>
+  <form class="scan" id="f">
+   <div class="row"><input id="loc" placeholder="Ubicación: p. ej. Usera, Madrid" required autocomplete="off"><button class="go" id="go">Escanear</button></div>
+   <div class="row">
+    <select id="sec" aria-label="Sector"><option value="">Todos los sectores</option><option>Restauración y bares</option><option>Clínicas y salud</option><option>Estética y peluquería</option><option>Comercio local</option><option>Inmobiliarias</option><option>Academias y formación</option><option>Talleres y automoción</option><option>Gimnasios</option><option>Despachos y gestorías</option><option>Hoteles y alojamiento</option></select>
+    <select id="rad" aria-label="Radio"><option value="1">Radio 1 km</option><option value="3" selected>Radio 3 km</option><option value="5">Radio 5 km</option><option value="10">Radio 10 km</option></select>
+    <select id="num" aria-label="Cantidad"><option value="6">6 negocios</option><option value="10" selected>10 negocios</option><option value="15">15 negocios</option></select>
+   </div>
+  </form>
+  <div class="status" id="st" role="status"></div>
+ </div>
+ <div class="radarbox" id="rb"><svg id="radar" viewBox="-10 -10 420 420" role="img" aria-label="Radar de negocios"></svg></div>
+</div></header>
+
+<style>
+.sum{background:var(--mint);color:#0a0a0a}
+.sum .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-block:22px}
+@media(max-width:700px){.sum .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sum .n{font-size:clamp(26px,3.6vw,40px);font-weight:700}
+.sum small{display:block;font-size:13px;color:#1d3b2a}
+</style>
+<section class="sum" aria-label="Resumen"><div class="wrap">
+ <div><span class="n" id="k1">0</span><small>negocios detectados</small></div>
+ <div><span class="n" id="k2">0 €</span><small>valor anual que les podemos generar</small></div>
+ <div><span class="n" id="k3">0 €</span><small>facturación potencial para nosotros (año 1)</small></div>
+ <div><span class="n" id="k4">–</span><small>mejor oportunidad</small></div>
+</div></section>
+
+<style>
+.main{padding-block:28px 48px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.bar h2{font-size:28px}
+.bar select,.bar input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+.note{font-size:13px;color:var(--mute);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;color:inherit;font-weight:400}
+.card:hover{border-color:var(--ink)}
+.card.sel{border-color:#1f9d5c;box-shadow:0 0 0 2px #1f9d5c}
+.card h3{font-size:20px}
+.meta{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:light-dark(#f1f1f1,#1e1e1e)}
+.chip.ia{background:var(--mint);color:#0a0a0a;font-weight:600}
+.money{display:flex;gap:18px;flex-wrap:wrap}
+.money b{font-family:"Space Grotesk",sans-serif;font-size:22px;display:block}
+.money span{font-size:13px;color:var(--mute)}
+.iabar{height:8px;border-radius:9px;background:light-dark(#eee,#222);overflow:hidden}
+.iabar i{display:block;height:100%;background:#0a0a0a}
+:root[data-theme=dark] .iabar i{background:#f4f4f4}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .iabar i{background:#f4f4f4}}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:28px;color:var(--mute)}
+</style>
+<main class="wrap main">
+ <div class="bar"><h2 id="ttl">Resultados</h2>
+  <div class="row" style="flex:0 1 auto"><select id="ord" aria-label="Ordenar"><option value="v">Más dinero potencial</option><option value="ia">Menos IA primero</option><option value="d">Más cerca</option></select></div></div>
+ <p class="note" id="nt"></p>
+ <div class="grid" id="list"></div>
+</main>
+
+<style>
+.det{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:9}
+.det.on{display:block}
+.panel{position:absolute;right:0;top:0;bottom:0;width:min(100%,620px);background:var(--bg);overflow:auto;padding:24px clamp(16px,3vw,32px) 40px}
+.panel h2{font-size:clamp(28px,4vw,40px);margin:6px 0 4px}
+.panel h3{font-size:18px;margin:22px 0 8px}
+.x{background:transparent;color:var(--ink);border:1px solid var(--line);float:right}
+.big{background:var(--mint);color:#0a0a0a;border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.big b{font-family:"Space Grotesk",sans-serif;font-size:clamp(20px,3vw,28px);display:block}
+.big span{font-size:13px}
+ul.l{margin:0;padding-left:20px}ul.l li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.r,th.r{text-align:right;white-space:nowrap}
+.pitch{border-left:4px solid #1f9d5c;padding:10px 14px;background:light-dark(#f4fbf7,#0f1a14);border-radius:0 10px 10px 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.acts a,.acts button{display:inline-flex;align-items:center;min-height:44px;border-radius:10px;padding:0 16px;font-weight:600;text-decoration:none;background:var(--ink);color:var(--bg)}
+.acts .sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.warn{font-size:13px;color:var(--mute);margin-top:18px}
+</style>
+<div class="det" id="det" role="dialog" aria-modal="true" aria-labelledby="dn"><div class="panel" id="pn"></div></div>
+
+<style>
+.man{border-top:1px solid var(--line);padding-block:32px 56px}
+.man h2{font-size:28px;margin-bottom:6px}
+.man form{display:grid;gap:10px;margin-top:14px;max-width:760px}
+.man input,.man textarea{border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:12px 14px}
+.man textarea{min-height:90px;resize:vertical}
+.man button{background:var(--ink);color:var(--bg);justify-self:start}
+</style>
+<section class="wrap man">
+ <h2>Analizar un negocio concreto</h2>
+ <p class="note" style="margin:0">¿Ya tienes uno en mente? Pon su nombre y lo que sepas (web, reseñas, cómo atienden) y lo añado al radar con su análisis.</p>
+ <form id="mf"><input id="mn" placeholder="Nombre del negocio y dirección" required><textarea id="mt" placeholder="Lo que sepas: sector, web, si tienen reservas online, quejas en reseñas, nº de empleados…"></textarea><button id="mb">Analizar negocio</button></form>
+ <div class="status" id="ms" role="status" style="color:#1f9d5c"></div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>(Math.round(+n||0)).toLocaleString('es-ES')+' €';
+const short=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' M€':n>=1e3?Math.round(n/1e3)+' k€':eur(n)};
+const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+
+const SAMPLE={zona:'Barrio de ejemplo',radio:3,ejemplo:true,negocios:[
+{nombre:'Clínica Dental Sonrisa',sector:'Clínicas y salud',direccion:'Calle Mayor 12',distancia_km:0.6,nivel_ia:1,confianza:'ejemplo',senales:['Citas solo por teléfono','Sin recordatorios automáticos'],puntos_debiles:['Teléfono saturado en horas punta','Huecos vacíos por citas olvidadas','Reseñas quejándose de la espera'],que_vender:[{servicio:'Asistente de citas por WhatsApp con IA',setup:1500,mensual:180},{servicio:'Recordatorios y recuperación de pacientes',setup:600,mensual:90}],valor_anual:{ahorro:9000,ingresos_extra:22000},argumento:'Cada cita que no se olvida son 60–120 € que hoy se pierden; el asistente llena huecos solo.'},
+{nombre:'Taller Hermanos Ruiz',sector:'Talleres y automoción',direccion:'Av. del Parque 40',distancia_km:1.8,nivel_ia:0,confianza:'ejemplo',senales:['Presupuestos a mano','Sin web propia'],puntos_debiles:['No responde fuera de horario','Presupuestos lentos','Cero presencia en Google'],que_vender:[{servicio:'Presupuestador automático con fotos',setup:2000,mensual:120},{servicio:'Ficha de Google y respuestas a reseñas con IA',setup:400,mensual:60}],valor_anual:{ahorro:5000,ingresos_extra:15000},argumento:'Clientes que preguntan por la noche se van al taller que contesta primero.'},
+{nombre:'Peluquería Lola',sector:'Estética y peluquería',direccion:'Plaza Nueva 3',distancia_km:0.9,nivel_ia:2,confianza:'ejemplo',senales:['Reservas por Instagram a mano'],puntos_debiles:['Mensajes sin contestar','Agenda en papel'],que_vender:[{servicio:'Bot de reservas en Instagram/WhatsApp',setup:900,mensual:70}],valor_anual:{ahorro:3000,ingresos_extra:8000},argumento:'Reservas 24/7 sin dejar las tijeras.'},
+{nombre:'Inmobiliaria Centro',sector:'Inmobiliarias',direccion:'Calle Real 88',distancia_km:2.4,nivel_ia:3,confianza:'ejemplo',senales:['Fichas de pisos escritas a mano','Sin cualificación de leads'],puntos_debiles:['Muchos contactos que no compran','Anuncios pobres'],que_vender:[{servicio:'Cualificador de leads con IA',setup:2500,mensual:250},{servicio:'Generador de anuncios y tours',setup:800,mensual:100}],valor_anual:{ahorro:12000,ingresos_extra:30000},argumento:'Que los comerciales solo hablen con quien de verdad va a comprar.'}]};
+
+let data=null,sel=null;
+try{const s=localStorage.getItem('radar-ia-v1');if(s)data=JSON.parse(s)}catch(e){}
+if(!data)data=SAMPLE;
+
+const val=b=>(+b.valor_anual?.ahorro||0)+(+b.valor_anual?.ingresos_extra||0);
+const fact=b=>(b.que_vender||[]).reduce((t,s)=>t+(+s.setup||0)+12*(+s.mensual||0),0);
+
+function radar(){
+ const svg=$('radar'),R=180,C=200,neg=data?.negocios||[],max=Math.max(1,...neg.map(val));
+ const rings=[1,.75,.5,.25].map(f=>`<circle cx="${C}" cy="${C}" r="${R*f}" fill="none" stroke="#2c4a39" stroke-width="1"/>`).join('');
+ const lbl=[1,.5].map(f=>`<text x="${C+4}" y="${C-R*f+14}" fill="#5f8f73" font-size="11" font-family="Inter">${esc(String(+(data.radio*f).toFixed(1)).replace('.',','))} km</text>`).join('');
+ const ticks=Array.from({length:60},(_,k)=>{const a=k*6*Math.PI/180,big=k%5===0,r1=R+(big?4:6),r2=R+(big?16:11);return `<line x1="${C+Math.cos(a)*r1}" y1="${C+Math.sin(a)*r1}" x2="${C+Math.cos(a)*r2}" y2="${C+Math.sin(a)*r2}" stroke="${big?'#b8f5d0':'#3d6b51'}" stroke-width="${big?2.5:1}"/>`}).join('');
+ const trail=Array.from({length:16},(_,k)=>{const a1=-(k+1)*4*Math.PI/180,a2=-k*4*Math.PI/180;return `<path d="M${C} ${C} L${C+R*Math.cos(a2)} ${C+R*Math.sin(a2)} A${R} ${R} 0 0 0 ${C+R*Math.cos(a1)} ${C+R*Math.sin(a1)} Z" fill="#b8f5d0" opacity="${(0.42*(1-k/16)**2).toFixed(3)}"/>`}).join('');
+ const dots=neg.map((b,i)=>{const deg=hash(b.nombre)%360,a=deg*Math.PI/180,d=Math.min(1,(+b.distancia_km||data.radio*.5)/(data.radio||3))*0.88+0.06,x=C+Math.cos(a)*R*d,y=C+Math.sin(a)*R*d,r=6+10*val(b)/max,s=i===sel;
+  return `<g class="dot" tabindex="0" role="button" data-i="${i}" data-a="${deg}" aria-label="${esc(b.nombre)}"><circle class="ping" cx="${x}" cy="${y}" r="${r}" data-r="${r}" fill="none" stroke="#b8f5d0" stroke-width="2" opacity="0"/><circle class="b" cx="${x}" cy="${y}" r="${r}" fill="${s?'#fff':'#b8f5d0'}" stroke="#0a0a0a" stroke-width="1.5"/>${s||neg.length<=8?`<text x="${x}" y="${y-r-6}" text-anchor="middle" fill="#e6e6e6" font-size="12" font-family="Inter">${esc(b.nombre.length>22?b.nombre.slice(0,21)+'…':b.nombre)}</text>`:''}</g>`}).join('');
+ svg.innerHTML=`<defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8f5d0" stop-opacity="0"/><stop offset="1" stop-color="#b8f5d0" stop-opacity=".45"/></linearGradient></defs>
+ <circle cx="${C}" cy="${C}" r="${R}" fill="#0f1712"/>${rings}
+ <line x1="${C-R}" y1="${C}" x2="${C+R}" y2="${C}" stroke="#2c4a39"/><line x1="${C}" y1="${C-R}" x2="${C}" y2="${C+R}" stroke="#2c4a39"/>
+ ${ticks}${lbl}
+ <g id="needle">${trail}<line x1="${C}" y1="${C}" x2="${C+R}" y2="${C}" stroke="#b8f5d0" stroke-width="2.5" stroke-linecap="round"/><circle cx="${C+R}" cy="${C}" r="4" fill="#fff"/></g>
+ ${dots}<circle cx="${C}" cy="${C}" r="9" fill="#0a0a0a" stroke="#b8f5d0" stroke-width="2.5"/><circle cx="${C}" cy="${C}" r="3" fill="#b8f5d0"/>`;
+}
+let t0=performance.now(),ang=0,last=t0;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(now){
+ const speed=document.getElementById('rb').classList.contains('scanning')?300:90; // grados/segundo
+ if(!still)ang=(ang+speed*(now-last)/1000)%360;last=now;
+ const n=$('needle');if(n)n.setAttribute('transform',`rotate(${ang} 200 200)`);
+ for(const d of document.querySelectorAll('#radar .dot')){
+  const diff=(ang-(+d.dataset.a)+360)%360,lit=still?1:Math.max(.22,1-diff/320);
+  d.style.opacity=lit.toFixed(2);
+  const p=d.querySelector('.ping');if(p)p.style.opacity=diff<25&&!still?(1-diff/25)*.8:0;
+  const r=+p?.dataset.r;if(p&&r)p.setAttribute('r',r*(1+(diff<25?diff/10:0)));
+ }
+ requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+function render(){
+ const neg=[...(data.negocios||[])].map((b,i)=>({b,i})),o=$('ord').value;
+ neg.sort((p,q)=>o==='ia'?(p.b.nivel_ia-q.b.nivel_ia):o==='d'?((+p.b.distancia_km||99)-(+q.b.distancia_km||99)):(val(q.b)-val(p.b)));
+ $('ttl').textContent='Resultados · '+(data.zona||'');
+ $('nt').textContent=data.ejemplo?'Ejemplo ficticio para que veas cómo funciona. Escribe tu zona arriba y pulsa Escanear.':'Datos generados por IA a partir de lo que conoce de la zona: comprueba cada negocio en Google Maps antes de contactar. Las cifras son estimaciones orientativas.';
+ $('list').innerHTML=neg.length?neg.map(({b,i})=>`<button class="card${i===sel?' sel':''}" data-i="${i}">
+  <div><h3>${esc(b.nombre)}</h3><div class="meta">${esc(b.sector)} · ${esc(b.direccion)}${b.distancia_km!=null?' · '+esc(String(b.distancia_km).replace('.',','))+' km':''}</div></div>
+  <div><div class="meta" style="display:flex;justify-content:space-between"><span>Nivel de IA actual</span><span>${esc(b.nivel_ia)}/10</span></div><div class="iabar"><i style="width:${Math.max(3,(+b.nivel_ia||0)*10)}%"></i></div></div>
+  <div class="money"><div><b>${short(val(b))}</b><span>valor/año para ellos</span></div><div><b>${short(fact(b))}</b><span>para nosotros año 1</span></div></div>
+  <div class="chips">${(b.que_vender||[]).slice(0,2).map(s=>`<span class="chip ia">${esc(s.servicio)}</span>`).join('')}${(b.puntos_debiles||[]).slice(0,1).map(p=>`<span class="chip">${esc(p)}</span>`).join('')}</div>
+ </button>`).join(''):'<div class="empty">El radar no ha encontrado negocios. Prueba otra zona o un radio mayor.</div>';
+ const all=data.negocios||[],tv=all.reduce((t,b)=>t+val(b),0),tf=all.reduce((t,b)=>t+fact(b),0),best=[...all].sort((a,b)=>val(b)-val(a))[0];
+ $('k1').textContent=all.length;$('k2').textContent=short(tv);$('k3').textContent=short(tf);$('k4').textContent=best?best.nombre:'–';
+ radar();
+}
+
+function open(i){
+ sel=i;const b=data.negocios[i];if(!b)return;
+ const maps='https://www.google.com/maps/search/'+encodeURIComponent(b.nombre+' '+(b.direccion||'')+' '+(data.zona||''));
+ const rows=(b.que_vender||[]).map(s=>`<tr><td>${esc(s.servicio)}</td><td class="r">${eur(s.setup)}</td><td class="r">${eur(s.mensual)}/mes</td></tr>`).join('');
+ $('pn').innerHTML=`<button class="x" id="cx">Cerrar</button>
+ <div class="meta">${esc(b.sector)} · ${esc(b.direccion)}${b.confianza&&b.confianza!=='ejemplo'?' · fiabilidad del dato: '+esc(b.confianza):''}</div>
+ <h2 id="dn">${esc(b.nombre)}</h2>
+ <div class="big"><div><b>${eur(b.valor_anual?.ahorro)}</b><span>ahorro/año</span></div><div><b>${eur(b.valor_anual?.ingresos_extra)}</b><span>ingresos extra/año</span></div><div><b>${eur(fact(b))}</b><span>nuestra facturación año 1</span></div></div>
+ <h3>Por qué creemos que no tienen IA · nivel ${esc(b.nivel_ia)}/10</h3><ul class="l">${(b.senales||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+ <h3>Lo malo de este negocio</h3><ul class="l">${(b.puntos_debiles||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+ <h3>Qué le podemos vender</h3><table><thead><tr><th>Servicio</th><th class="r">Alta</th><th class="r">Cuota</th></tr></thead><tbody>${rows}</tbody></table>
+ <h3>Argumento de venta</h3><p class="pitch" id="pt">${esc(b.argumento)}</p>
+ <div class="acts"><a href="${maps}" target="_blank" rel="noopener">Ver en Google Maps</a><button class="sec" id="cp">Copiar ficha</button></div>
+ <p class="warn">Las cifras son estimaciones de IA para orientar la venta, no datos auditados del negocio.</p>`;
+ $('det').classList.add('on');render();$('cx').focus();
+ $('cx').onclick=close;
+ $('cp').onclick=async()=>{const t=`${b.nombre} (${b.sector}) – ${b.direccion}\nNivel IA: ${b.nivel_ia}/10\nValor/año: ${eur(val(b))}\nPuntos débiles: ${(b.puntos_debiles||[]).join('; ')}\nQué vender: ${(b.que_vender||[]).map(s=>`${s.servicio} (${eur(s.setup)} + ${eur(s.mensual)}/mes)`).join('; ')}\nArgumento: ${b.argumento}`;try{await navigator.clipboard.writeText(t);$('cp').textContent='Copiado'}catch(e){$('cp').textContent='No se pudo copiar'}};
+}
+function close(){$('det').classList.remove('on')}
+$('det').onclick=e=>{if(e.target.id==='det')close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('list').onclick=e=>{const c=e.target.closest('.card');if(c)open(+c.dataset.i)};
+$('radar').addEventListener('click',e=>{const d=e.target.closest('.dot');if(d)open(+d.dataset.i)});
+$('radar').addEventListener('keydown',e=>{const d=e.target.closest('.dot');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(+d.dataset.i)}});
+$('ord').onchange=render;
+
+const SCHEMA=`Cada negocio: {"nombre":str,"sector":str,"direccion":str,"distancia_km":num (aprox. desde el centro de la zona),"nivel_ia":0-10 (0 = nada de IA),"confianza":"alta"|"media"|"baja" (seguridad de que existe y sigue abierto),"senales":[2-3 señales concretas de que no usan IA],"puntos_debiles":[3-4 cosas malas concretas del negocio: atención, reseñas típicas, procesos manuales, presencia online],"que_vender":[2-3 {"servicio":str,"setup":euros,"mensual":euros}],"valor_anual":{"ahorro":euros/año,"ingresos_extra":euros/año},"argumento":frase de venta de 1-2 líneas}. Cifras realistas para una pyme española de ese tamaño, sin inflar.`;
+
+async function ask(prompt){
+ const s=await claude.use('sample');if(!s)throw{code:'not_granted'};
+ const r=await s(prompt,{modelTier:'complex'});let t=r.text||'';t=t.slice(t.indexOf('{'),t.lastIndexOf('}')+1);return JSON.parse(t);
+}
+function err(e){return e?.code==='rate_limited'?'Demasiadas peticiones seguidas: espera un minuto.':e?.code==='not_granted'?'Esta vista no puede consultar a Claude. Abre la página en claude.ai.':'No he podido completar el escaneo. Prueba otra vez.'}
+
+$('f').onsubmit=async e=>{e.preventDefault();
+ const loc=$('loc').value.trim();if(!loc)return;const rad=+$('rad').value,num=+$('num').value,sec=$('sec').value;
+ $('go').disabled=true;$('rb').classList.add('scanning');$('st').textContent='Escaneando '+loc+'…';
+ try{
+  const j=await ask(`Eres un analista comercial de una agencia que vende soluciones de IA a pymes. Zona: "${loc}". Radio: ${rad} km. ${sec?'Sector: '+sec+'.':'Mezcla de sectores típicos del barrio.'}
+Lista ${num} negocios REALES que conozcas en esa zona (con nombre y calle reales si los conoces; prioriza los que tengas más seguridad de que existen) que probablemente NO usen IA. Si no conoces suficientes reales, completa con tipos de negocio genéricos de la zona poniendo "confianza":"baja" y un nombre descriptivo como "Bar de barrio en calle X". No inventes que un negocio concreto existe si no lo sabes.
+${SCHEMA}
+Responde SOLO con JSON válido: {"zona":str,"negocios":[...]}`);
+  data={zona:j.zona||loc,radio:rad,negocios:(j.negocios||[]).filter(b=>b&&b.nombre)};sel=null;
+  try{localStorage.setItem('radar-ia-v1',JSON.stringify(data))}catch(e){}
+  render();$('st').textContent=data.negocios.length+' negocios en el radar.';
+ }catch(x){$('st').textContent=err(x)}
+ $('go').disabled=false;$('rb').classList.remove('scanning');
+};
+
+$('mf').onsubmit=async e=>{e.preventDefault();
+ const n=$('mn').value.trim(),t=$('mt').value.trim();if(!n)return;$('mb').disabled=true;$('ms').textContent='Analizando '+n+'…';
+ try{
+  const b=await ask(`Eres un analista comercial de una agencia que vende soluciones de IA a pymes. Analiza este negocio: "${n}". Información del usuario: "${t||'ninguna'}". Zona del radar: "${data.zona||''}".
+${SCHEMA}
+Responde SOLO con JSON válido de un único negocio.`);
+  if(data.ejemplo)data={zona:data.zona,radio:data.radio,negocios:[]};
+  b.nombre=b.nombre||n;data.negocios.push(b);
+  try{localStorage.setItem('radar-ia-v1',JSON.stringify(data))}catch(x){}
+  render();open(data.negocios.length-1);$('ms').textContent='Añadido al radar.';$('mf').reset();
+ }catch(x){$('ms').textContent=err(x)}
+ $('mb').disabled=false;
+};
+
+render();
+}
+</script>
+</body></html>
